@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d2b">
+  <title>أهلاً بـ 2027 ✨</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;600;700;800&family=Lalezar&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <canvas id="fireworks" aria-hidden="true"></canvas>
+  <div class="stars" aria-hidden="true"></div>
+  <main id="app">
+    <section id="welcome" class="scene active welcome-scene">
+      <div class="glass welcome-card">
+        <p class="eyebrow">ليلة جديدة.. وحكايات أحلى ✨</p>
+        <h1 class="balloon-year" aria-label="2027"><span>2</span><span>0</span><span>2</span><span>7</span></h1>
+        <h2>سنة سعيدة عليك يا نجم! 🎆</h2>
+        <p class="muted">اكتب اسمك عشان نبدأ الاحتفال</p>
+        <form id="guest-form" autocomplete="off">
+          <label class="sr-only" for="guest-name">اكتب اسمك</label>
+          <input id="guest-name" name="name" type="text" placeholder="اكتب اسمك هنا..." maxlength="40" required>
+          <button class="primary-btn" type="submit">ادخل ✨</button>
+        </form>
+        <p id="guest-error" class="error" role="alert" aria-live="polite"></p>
+        <p class="tiny-note">جهّز نفسك.. المفاجأة مستنياك 💫</p>
+      </div>
+    </section>
+    <section id="journey" class="scene journey-scene" aria-live="polite">
+      <div class="journey-shell glass">
+        <div class="topline"><span id="journey-label">رحلتك في 2027</span><button id="restart-top" class="ghost-btn" type="button">↩ رجوع للبداية</button></div>
+        <div id="music-player" class="music-player" hidden>
+          <span class="music-title">🎵 أغنية رينا</span>
+          <span id="music-status" class="music-status" aria-live="polite">جاري تشغيل الأغنية...</span>
+          <button id="music-toggle" class="music-toggle" type="button" aria-pressed="true">إيقاف الأغنية ⏸</button>
+          <audio id="rena-music" preload="auto" loop></audio>
+        </div>
+        <div id="content" class="content-stage"></div>
+        <div class="bottomline"><button id="restart-bottom" class="ghost-btn" type="button">رجوع للبداية</button></div>
+      </div>
+    </section>
+  </main>
+  <div id="heart-layer" aria-hidden="true"></div>
+</body>
+</html>
