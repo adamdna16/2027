@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
 :root{color-scheme:dark;--bg:#10131d;--panel:#191e2b;--line:#ffffff18;--text:#f3f0ea;--muted:#a9adba;--accent:#d9b982;--accent2:#9cb5b0}
 *{box-sizing:border-box}
 html{min-height:100%;background:var(--bg)}
@@ -21,3 +21,9 @@ button{font:700 .95rem "Cairo",sans-serif;border:0;border-radius:12px;padding:12
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:520px){#app{padding:12px}.journey-shell{min-height:calc(100svh - 24px);border-radius:16px}.topline{font-size:.78rem}.ghost-btn{font-size:.72rem;padding:7px 9px}.year-display{letter-spacing:-.11em}.transparent-video-scene{height:clamp(340px,68svh,680px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+.greeting,.letter,.message-card p,.outro-panel h2,.intro-panel h2{font-family:"Aref Ruqaa","Cairo",serif;font-weight:700;letter-spacing:0;line-height:1.9}
+.letter{font-size:clamp(1.55rem,4vw,2rem);line-height:2.15}.message-card p{font-size:clamp(1.45rem,4vw,1.95rem);line-height:2.05}
+.message-hearts{display:block;margin-top:18px;font-size:clamp(1.5rem,5vw,2.25rem);letter-spacing:.18em;filter:drop-shadow(0 4px 12px #ff7eaa55);animation:heart-pulse 1.8s ease-in-out infinite}@keyframes heart-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.content-stage{position:relative}.fireworks-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5}.fireworks-layer i{position:absolute;left:var(--x);top:var(--y);width:5px;height:5px;border-radius:50%;background:#ffd78b;opacity:0;box-shadow:0 -24px 0 #ff8eb5,17px -17px 0 #ffe3a1,24px 0 0 #a9e6dc,17px 17px 0 #f6a8d0,0 24px 0 #ffe3a1,-17px 17px 0 #a9e6dc,-24px 0 0 #ff8eb5,-17px -17px 0 #f6a8d0;animation:firework-burst 2.8s ease-out infinite;animation-delay:var(--delay)}@keyframes firework-burst{0%,100%{opacity:0;transform:scale(.08)}12%{opacity:1}58%{opacity:.9;transform:scale(1.15)}82%{opacity:0;transform:scale(1.55)}}
+@media(prefers-reduced-motion:reduce){.message-hearts,.fireworks-layer i{animation:none!important}.fireworks-layer i{opacity:.35}}
