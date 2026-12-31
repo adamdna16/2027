@@ -18,7 +18,7 @@
     <section id="welcome" class="scene active welcome-scene">
       <div class="glass welcome-card">
         <p class="eyebrow">ليلة جديدة.. وحكايات أحلى ✨</p>
-        <h1 class="balloon-year" aria-label="2027"><span>2</span><span>0</span><span>2</span><span>7</span></h1>
+        <div class="year-display" aria-label="2027" dir="ltr">2027</div>
         <h2>سنة سعيدة عليك يا نجم! 🎆</h2>
         <p class="muted">اكتب اسمك عشان نبدأ الاحتفال</p>
         <form id="guest-form" autocomplete="off">
@@ -33,7 +33,7 @@
     <section id="journey" class="scene journey-scene" aria-live="polite">
       <div class="journey-shell glass">
         <div class="topline"><span id="journey-label">رحلتك في 2027</span><button id="restart-top" class="ghost-btn" type="button">↩ رجوع للبداية</button></div>
-        <div id="music-player" class="music-player" hidden><span class="music-title">🎵 لحن رينا</span><span id="music-status" class="music-status" aria-live="polite">اللحن متوقف</span><button id="music-toggle" class="music-toggle" type="button" aria-pressed="false">تشغيل اللحن ▶</button></div>
+        <div id="music-player" class="music-player" hidden><div><strong class="music-title">أغنية رينا</strong><span id="music-status" class="music-status">جاهزة للتشغيل</span></div><button id="music-toggle" class="music-toggle" type="button" aria-pressed="false">تشغيل الأغنية</button><audio id="rena-audio" preload="metadata" src="A%20good%20song%20for%20the%20morning%E2%9C%A8%EF%B8%8F%20%23%D8%A7%D9%84%D8%B2%D9%8E%D9%85%D9%87%D9%8E%D8%B1%D9%8A%D8%B1%D9%8A%20%20%23%D8%A3%D8%BA%D8%A7%D9%86%D9%8A%20%23viral%20%23lyrics_songs%20%23explore.m4a"></audio></div>
         <div id="content" class="content-stage"></div>
         <div class="bottomline"><button id="restart-bottom" class="ghost-btn" type="button">رجوع للبداية</button></div>
       </div>
