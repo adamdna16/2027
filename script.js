@@ -164,14 +164,23 @@ function renderStep() {
     startGuestVideo(videoPath);
   }
   else if (type === "letter") {
-    content.innerHTML = `<section class="letter-sheet"><span class="letter-label">A NOTE FOR YOU</span><p class="letter" id="typed-letter"></p></section>${button()}`;
+    content.innerHTML = `<section class="letter-sheet"><span class="letter-label">A NOTE FOR YOU</span><p class="letter" id="typed-letter"></p><span class="message-hearts" aria-label="قلوب">💗 💖 💞 💘</span></section>${button()}`;
     typeText($("#typed-letter"), guest.message);
   }
-  else if (type === "outro") content.innerHTML = `<section class="outro-panel"><span>THAT'S A WRAP</span><div class="outro-year" dir="ltr">2027</div><h2>سنة سعيدة ✨</h2><p>نشوفك على خير..</p></section>${button("خلصنا 🎉")}`;
-  else if (type === "message") content.innerHTML = `<div class="message-card"><div class="balloon-year"><span>2</span><span>0</span><span>2</span><span>7</span></div><p>${guest.message}</p></div>${button()}`;
+  else if (type === "outro") content.innerHTML = `<section class="outro-panel"><span>THAT'S A WRAP</span><div class="outro-year" dir="ltr">2027</div><h2>سنة سعيدة ✨</h2><p>نشوفك على خير..</p><div class="message-hearts">💗 💖 💞 💘 💓</div></section>${button("خلصنا 🎉")}`;
+  else if (type === "message") content.innerHTML = `<div class="message-card"><div class="balloon-year"><span>2</span><span>0</span><span>2</span><span>7</span></div><p>${guest.message}</p><div class="message-hearts" aria-label="قلوب">💗 💖 💞 💘 💓</div></div>${button()}`;
   else if (type === "you") content.innerHTML = `<div class="big-you">إنت<br>إنت</div><p class="greeting">😂💗🫶✨</p>${button()}`;
   else if (type === "whatsapp") content.innerHTML = `<h2 class="greeting">جاهز للماتش؟ 😎</h2><p class="letter">السنة الجديدة مش هتكمل من غير ماتش شطرنج!</p><a class="whatsapp-btn" href="${guest.whatsapp}" target="_blank" rel="noopener">يلا تعالى ماتش دقيقتين ♟️</a>`;
 
+  if (type !== "rena-video" && type !== "cross-video") {
+    const fireworks = document.createElement("div");
+    fireworks.className = "fireworks-layer";
+    fireworks.setAttribute("aria-hidden", "true");
+    let sparks = "";
+    for (let i = 0; i < 18; i++) sparks += "<i style=\"--x:" + ((i * 37 + 7) % 96) + "%;--y:" + ((i * 29 + 8) % 72) + "%;--delay:" + ((i % 6) * 0.42) + "s\"></i>";
+    fireworks.innerHTML = sparks;
+    content.appendChild(fireworks);
+  }
   const nextButton = $("#next-step");
   if (nextButton) nextButton.addEventListener("click", next);
 }
