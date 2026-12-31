@@ -4,15 +4,15 @@ const CONFIG = {
     rena: {
       names: ["رينا", "Rena", "Reina"],
       displayName: "رينا",
-      message: "إزيك يا رينا، عاملة إيه؟ مبروك 2027، ويا رب نكملها سوا. ربنا يخليكي ليا ويخليني ليكي، ولو كنت زعلتك قبل كده غصب عني متزعليش مني. وربنا معاكي في مذاكرتك. يلا باي",
-      heartWords: "أحلى صاحبة",
-      scenes: ["heart", "video", "flip", "letter", "wordheart"]
+      message: "إزيك يا رينا، عاملة إيه؟ مبروك 2027، ويا رب نكملها سوا. ربنا يخليكي ليا ويخليني ليكي، ولو كنت زعلتك قبل كده غصب عني متزعليش مني. وربنا معاكي في مذاكرتك. يلا بايييييييييييييييييي",
+      
+      scenes: ["heart", "video", "flip", "letter", "outro"]
     },
     cross: {
       names: ["كروس", "Cross", "Kross"],
       displayName: "كروس",
       message: "إزيك يا كروس، عامل إيه؟ مبروك 2027. لو كنت زعلتك قبل كده حقك عليا. وعاش عليك، دبلجتك أسطورية وصوتك جميل. ذاكر وركز في مذاكرتك، وهتنجح وتفلح إن شاء الله. يلا يا بطل",
-      scenes: ["heart", "video", "studio", "message", "you", "wordheart"]
+      scenes: ["heart", "video", "studio", "message", "you", "outro"]
     },
     mohamed: {
       names: ["محمد", "Mohamed", "Mohammed", "Muhammad"],
@@ -25,7 +25,7 @@ const CONFIG = {
 };
 const $ = (selector) => document.querySelector(selector);
 const welcome = $("#welcome"), journey = $("#journey"), content = $("#content"), heartLayer = $("#heart-layer");
-let guest = null, step = 0, audioContext = null, melodyTimer = null, melodyNodes = [];
+let guest = null, step = 0;
 function normalizeName(value) { return value.trim().replace(/\s+/g, "").toLowerCase().replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه"); }
 function findGuest(value) { const normalized = normalizeName(value); for (const [key, data] of Object.entries(CONFIG.guests)) if (data.names.some(name => normalizeName(name) === normalized)) return { key, ...data }; return null; }
 $("#guest-form").addEventListener("submit", event => {
@@ -38,22 +38,31 @@ $("#guest-form").addEventListener("submit", event => {
   renderStep(); launchFireworkBurst();
 });
 $("#restart-top").addEventListener("click", restart); $("#restart-bottom").addEventListener("click", restart);
-const musicPlayer = $("#music-player"), musicToggle = $("#music-toggle"), musicStatus = $("#music-status");
-function stopMelody(){if(melodyTimer){clearInterval(melodyTimer);melodyTimer=null;}melodyNodes.forEach(n=>{try{n.stop()}catch(_){}});melodyNodes=[];if(audioContext&&audioContext.state==="running")audioContext.suspend().catch(()=>{});}
-function playMelody(){const notes=[523.25,659.25,783.99,659.25,587.33,698.46,880,698.46,523.25,659.25,783.99,1046.5,880,783.99,659.25,587.33];let index=0;const tick=()=>{if(!audioContext||audioContext.state!=="running")return;const now=audioContext.currentTime;for(let i=0;i<4;i++){const o=audioContext.createOscillator(),g=audioContext.createGain();o.type="sine";o.frequency.value=notes[(index+i)%notes.length];g.gain.setValueAtTime(.0001,now+i*.42);g.gain.exponentialRampToValueAtTime(.035,now+i*.42+.08);g.gain.exponentialRampToValueAtTime(.0001,now+i*.42+.62);o.connect(g);g.connect(audioContext.destination);o.start(now+i*.42);o.stop(now+i*.42+.68);melodyNodes.push(o);}index=(index+4)%notes.length;};tick();melodyTimer=setInterval(tick,1680);}
-async function configureGuestMusic(){stopMelody();if(guest.key!=="rena"){musicPlayer.hidden=true;return;}musicPlayer.hidden=false;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error();if(!audioContext)audioContext=new C();await audioContext.resume();playMelody();musicStatus.textContent="اللحن شغال 🎶";musicToggle.textContent="إيقاف اللحن ⏸";musicToggle.setAttribute("aria-pressed","true");}catch(_){musicStatus.textContent="اضغطي تشغيل عشان يبدأ اللحن";musicToggle.textContent="تشغيل اللحن ▶";musicToggle.setAttribute("aria-pressed","false");}}
-musicToggle.addEventListener("click",async()=>{if(melodyTimer){stopMelody();musicStatus.textContent="اللحن متوقف";musicToggle.textContent="تشغيل اللحن ▶";musicToggle.setAttribute("aria-pressed","false");}else{try{const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error();if(!audioContext)audioContext=new C();await audioContext.resume();playMelody();musicStatus.textContent="اللحن شغال 🎶";musicToggle.textContent="إيقاف اللحن ⏸";musicToggle.setAttribute("aria-pressed","true");}catch(_){musicStatus.textContent="المتصفح لا يدعم تشغيل اللحن";}}});
+const musicPlayer = $("#music-player"), musicToggle = $("#music-toggle"), musicStatus = $("#music-status"), renaAudio = $("#rena-audio");
+function stopMelody(){ renaAudio.pause(); }
+async function configureGuestMusic(){
+  stopMelody();
+  musicPlayer.hidden = guest.key !== "rena";
+  if(guest.key !== "rena") return;
+  try { await renaAudio.play(); musicStatus.textContent = "الأغنية شغالة"; musicToggle.textContent = "إيقاف الأغنية"; musicToggle.setAttribute("aria-pressed","true"); }
+  catch(_) { musicStatus.textContent = "اضغطي تشغيل لبدء الأغنية"; musicToggle.textContent = "تشغيل الأغنية"; musicToggle.setAttribute("aria-pressed","false"); }
+}
+musicToggle.addEventListener("click", async()=>{
+  if(!renaAudio.paused){renaAudio.pause();musicStatus.textContent="الأغنية متوقفة";musicToggle.textContent="تشغيل الأغنية";musicToggle.setAttribute("aria-pressed","false");}
+  else {try{await renaAudio.play();musicStatus.textContent="الأغنية شغالة";musicToggle.textContent="إيقاف الأغنية";musicToggle.setAttribute("aria-pressed","true");}catch(_){musicStatus.textContent="تعذر تشغيل الملف الصوتي";}}
+});
+renaAudio.addEventListener("ended",()=>{musicStatus.textContent="انتهت الأغنية";musicToggle.textContent="تشغيل الأغنية";musicToggle.setAttribute("aria-pressed","false");});
 function restart() { stopMelody(); musicPlayer.hidden=true; journey.classList.remove("active"); welcome.classList.add("active"); $("#guest-name").value=""; $("#guest-error").textContent=""; $("#guest-name").focus(); }
 function next() { step++; renderStep(); }
 function button(label="التالي", extra="") { return `<button class="primary-btn ${extra}" type="button" id="next-step">${label}</button>`; }
-function heartSvg() { return `<svg class="drawn-heart" viewBox="0 0 220 200" role="img" aria-label="قلب مرسوم"><path d="M110 180 C90 160 18 112 18 62 C18 20 72 5 110 48 C148 5 202 20 202 62 C202 112 130 160 110 180Z"/></svg>`; }
+
 function renderStep() {
   const type = guest.scenes[step]; if (!type) { restart(); return; } content.innerHTML = "";
-  if (type === "heart") content.innerHTML = `${heartSvg()}<h2 class="greeting">${guest.key === "cross" ? "إزيك يا أخويا" : `إزيك يا ${guest.displayName}`}</h2>${button()}`;
-  else if (type === "video") { const art = guest.key==="rena" ? renaArt() : guest.key==="cross" ? crossArt() : mohamedArt(); content.innerHTML = art + `<p class="scene-caption">${guest.key==="rena"?"وردة وابتسامة مخصوص ليكي 🌷":guest.key==="cross"?"المايك جاهز.. يلا يا نجم 🎙️":"نقلة جديدة في سنة جديدة ♟️"}</p>` + button(); }
+  if (type === "heart") content.innerHTML = `<section class="intro-panel"><span class="intro-kicker">A NEW CHAPTER · 2027</span><div class="year-display" aria-label="2027" dir="ltr">2027</div><h2 class="greeting">${guest.key === "cross" ? "إزيك يا أخويا" : `إزيك يا ${guest.displayName}`}</h2><p>في ناس وجودها بيخلّي السنة أحلى.</p></section>${button()}`;
+  else if (type === "video") { const title = guest.key==="rena" ? "لحظة هادية ليكي" : guest.key==="cross" ? "الصوت وراه حكاية" : "كل سنة وليك نقلة"; const sub = guest.key==="rena" ? "وردة صغيرة وبداية سنة جديدة" : guest.key==="cross" ? "من الاستوديو.. المايك مفتوح" : "الرقعة جاهزة والتحدي مستمر"; content.innerHTML = `<section class="feature-art ${guest.key}"><div class="art-orbit"></div><div class="art-mark">${guest.key==="rena"?"✿":guest.key==="cross"?"〰":"♞"}</div><span class="art-index">2027 / ${guest.key.toUpperCase()}</span><h2>${title}</h2><p>${sub}</p></section>${button()}`; }
   else if (type === "flip") { content.innerHTML = `<div class="flip-card" id="flip-card" role="button" tabindex="0" aria-label="اقلب البطاقة"><div class="flip-inner"><div class="flip-face flip-front"><div class="balloon-year"><span>2</span><span>0</span><span>2</span><span>7</span></div></div><div class="flip-face flip-back">${cardArt()}</div></div></div><p class="flip-hint">اضغط على البطاقة عشان تقلبها ✨</p>${button()}`; const card=$("#flip-card"); card.addEventListener("click",()=>card.classList.toggle("flipped")); card.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();card.classList.toggle("flipped");}}); }
-  else if (type === "letter") { content.innerHTML = `<div class="floating-hearts"></div><p class="letter" id="typed-letter"></p>${button()}`; addFloatingHearts(); typeText($("#typed-letter"), guest.message); }
-  else if (type === "wordheart") { const phrase = guest.heartWords || "أخويا حبيبي"; content.innerHTML = `<div class="word-heart">${makeHeartText(phrase)}</div>${button("خلصنا.. سنة سعيدة 🎉")}`; }
+  else if (type === "letter") { content.innerHTML = `<section class="letter-sheet"><span class="letter-label">A NOTE FOR YOU</span><p class="letter" id="typed-letter"></p></section>${button()}`; typeText($("#typed-letter"), guest.message); }
+  else if (type === "outro") content.innerHTML = `<section class="outro-panel"><span>THAT'S A WRAP</span><div class="outro-year" dir="ltr">2027</div><h2>سنة سعيدة ✨</h2><p>نشوفك على خير..</p></section>${button("خلصنا 🎉")}`;
   else if (type === "studio") content.innerHTML = `<div class="studio"><div class="onair">● ON AIR</div><div class="mic"><div class="mic-head"></div><div class="mic-stand"></div><div class="mic-base"></div></div><div class="waves">${"<i></i>".repeat(15)}</div><h2>استوديو الدبلجة 🎙️</h2><p>الصوت اللي ورا الشخصية.. هو البطل الحقيقي!</p></div>${button()}`;
   else if (type === "message") content.innerHTML = `<div class="message-card"><div class="balloon-year"><span>2</span><span>0</span><span>2</span><span>7</span></div><p>${guest.message}</p></div>${button()}`;
   else if (type === "you") content.innerHTML = `<div class="big-you">إنت<br>إنت</div><p class="greeting">😂💗🫶✨</p>${button()}`;
@@ -62,8 +71,8 @@ function renderStep() {
   const nextButton = $("#next-step"); if (nextButton) nextButton.addEventListener("click", next);
 }
 function typeText(element, text) { const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; let index = 0; if (reduce) { element.textContent = text; return; } const timer = setInterval(() => { element.textContent += text[index++] || ""; if (index >= text.length) clearInterval(timer); }, 48); }
-function makeHeartText(phrase) { const rows = ["          ♥♥♥♥♥♥       ♥♥♥♥♥♥", "       ♥♥♥♥♥♥♥♥♥   ♥♥♥♥♥♥♥♥♥", "     ♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥", "     ♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥", "       ♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥", "         ♥♥♥♥♥♥♥♥♥♥♥♥♥", "            ♥♥♥♥♥♥♥♥♥", "               ♥♥♥♥♥", "                  ♥"]; return rows.map(row => row.replace(/♥/g, phrase + " ")).join("\n"); }
-function addFloatingHearts() { const box = $(".floating-hearts"); for (let i=0;i<18;i++) { const span = document.createElement("span"); span.textContent = ["♥","♡","💗"][i%3]; span.style.left = `${Math.random()*95}%`; span.style.animationDelay = `${Math.random()*4}s`; span.style.animationDuration = `${4+Math.random()*3}s`; box.appendChild(span); } }
+
+function addFloatingHearts() {}
 function renaArt(){return `<div class="anime-stage rena-stage"><svg viewBox="0 0 420 330" role="img" aria-label="فتاة كرتونية تلوّح وسط القلوب والورد"><ellipse cx="210" cy="302" rx="112" ry="14" fill="#080d25" opacity=".5"/><path d="M210 110q-75-18-83 70l10 112h146l10-112q-8-88-83-70" fill="#30234e"/><path d="M135 230q75-48 150 0l20 65H115z" fill="#ed78ad"/><path d="M166 110q0-55 44-55t44 55v69q-5 53-44 53t-44-53z" fill="#ffd7c6" stroke="#e9a4a0" stroke-width="3"/><path d="M157 140q-28-92 54-92 80 0 53 96l-17-44-13-30q-42 31-78 17z" fill="#34204e"/><path d="M169 169q12-10 24 0m34 0q12-10 24 0" stroke="#50335e" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="181" cy="181" rx="6" ry="10" fill="#68528c"/><ellipse cx="239" cy="181" rx="6" ry="10" fill="#68528c"/><path d="M196 205q14 12 28 0" stroke="#d36c83" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M150 245l-38 26-23-32m161 7 50-42 2-48" fill="none" stroke="#ffd7c6" stroke-width="16" stroke-linecap="round"/><g class="rena-wave" stroke="#ffd7c6" stroke-width="9" stroke-linecap="round"><path d="M302 151l-8-20m8 20 15-17m-15 17 23-4"/></g><g fill="#ff7eae"><path d="M75 157c-23-17-5-40 11-21 17-19 34 4 11 21l-11 11z"/><path d="M331 65c-18-13-4-30 9-16 13-14 26 3 9 16l-9 8z"/></g><g class="rena-flower" fill="#ff9cc4"><circle cx="54" cy="80" r="12"/><circle cx="40" cy="91" r="12"/><circle cx="68" cy="91" r="12"/><circle cx="54" cy="103" r="12"/><circle cx="54" cy="91" r="6" fill="#ffd66b"/></g><g class="rena-flower flower-b" fill="#ffe1ee"><circle cx="366" cy="125" r="10"/><circle cx="354" cy="136" r="10"/><circle cx="378" cy="136" r="10"/><circle cx="366" cy="147" r="10"/></g><path d="M182 280l-8 20m64-20 8 20" stroke="#ffd7c6" stroke-width="13" stroke-linecap="round"/></svg></div>`;}
 function crossArt(){return `<div class="anime-stage cross-stage"><svg viewBox="0 0 420 330" role="img" aria-label="شاب كرتوني بسماعات أمام مايك استوديو وموجات صوت"><ellipse cx="205" cy="300" rx="125" ry="14" fill="#080d25" opacity=".5"/><path d="M95 290q12-100 110-100t110 100z" fill="#4e65a4"/><path d="M158 105q0-54 52-54t52 54v70q-8 51-52 51t-52-51z" fill="#efc7aa"/><path d="M148 135q-25-105 62-105 84 0 61 105l-17-48-14-28q-42 28-81 12z" fill="#49304b"/><path d="M144 120q-18 0-18 28t19 28m127-56q18 0 18 28t-19 28" fill="none" stroke="#6deaff" stroke-width="12"/><path d="M169 160q11-8 22 0m34 0q11-8 22 0" stroke="#513d52" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="181" cy="173" rx="6" ry="9" fill="#3f557f"/><ellipse cx="239" cy="173" rx="6" ry="9" fill="#3f557f"/><path d="M192 194q15 12 30 0" stroke="#bd7180" stroke-width="4" fill="none"/><path d="M145 225l-38 42m169-42 34 38" stroke="#efc7aa" stroke-width="15" stroke-linecap="round"/><g class="studio-mic"><rect x="315" y="100" width="42" height="65" rx="20" fill="#a9c5e9" stroke="#263b67" stroke-width="4"/><path d="M316 120h40m-40 12h40m-40 12h40M336 166v80m-28 0h56" stroke="#526f9d" stroke-width="5" fill="none" stroke-linecap="round"/></g><g class="sound-bars" fill="#6deaff"><rect x="56" y="110" width="9" height="45" rx="4"/><rect x="74" y="92" width="9" height="82" rx="4"/><rect x="92" y="122" width="9" height="40" rx="4"/><rect x="370" y="65" width="9" height="42" rx="4"/><rect x="388" y="48" width="9" height="76" rx="4"/></g></svg></div>`;}
 function mohamedArt(){return `<div class="anime-stage mohamed-stage"><svg viewBox="0 0 420 330" role="img" aria-label="شاب كرتوني جالس أمام رقعة شطرنج ويحرك قطعة"><ellipse cx="210" cy="300" rx="145" ry="15" fill="#080d25" opacity=".5"/><path d="M90 280q15-90 115-90t115 90z" fill="#6678b6"/><path d="M160 110q0-55 50-55t50 55v65q-6 50-50 50t-50-50z" fill="#f0c9b1"/><path d="M150 142q-16-95 60-95 79 0 60 95l-17-46-13-24q-40 27-77 12z" fill="#3b2b54"/><path d="M169 168q11-9 22 0m28 0q11-9 22 0" stroke="#49344a" stroke-width="5" fill="none"/><ellipse cx="181" cy="180" rx="6" ry="8" fill="#4e6693"/><ellipse cx="239" cy="180" rx="6" ry="8" fill="#4e6693"/><path d="M193 200q17 11 34 0" stroke="#b76c76" stroke-width="4" fill="none"/><path d="M140 226l-37 35m156-35 45 23" stroke="#f0c9b1" stroke-width="16" stroke-linecap="round"/><path d="M35 260h350l-24 42H59z" fill="#a47a55"/><g transform="translate(80 204)"><rect width="144" height="72" fill="#ead8b6"/><path d="M0 0h36v36H0zm72 0h36v36H72zm36 36h36v36h-36zM36 36h36v36H36z" fill="#57446d"/></g><g class="moving-piece"><path d="M240 220h29l-5 9h-19z" fill="#fff0d4"/><path d="M246 220q-9-18 0-28l9-8 9 8q9 10 0 28z" fill="#fff0d4" stroke="#68527d" stroke-width="3"/><circle cx="255" cy="182" r="7" fill="#fff0d4"/></g><path d="M274 245l20-31" stroke="#f0c9b1" stroke-width="12" stroke-linecap="round"/></svg></div>`;}
