@@ -12,9 +12,7 @@
   <script src="script.js" defer></script>
 </head>
 <body>
-  <canvas id="fireworks" aria-hidden="true"></canvas>
-  <div class="stars" aria-hidden="true"></div>
-  <main id="app">
+<main id="app">
     <section id="welcome" class="scene active welcome-scene">
       <div class="glass welcome-card">
         <p class="eyebrow">ليلة جديدة.. وحكايات أحلى ✨</p>
@@ -33,12 +31,11 @@
     <section id="journey" class="scene journey-scene" aria-live="polite">
       <div class="journey-shell glass">
         <div class="topline"><span id="journey-label">رحلتك في 2027</span><button id="restart-top" class="ghost-btn" type="button">↩ رجوع للبداية</button></div>
-        <div id="music-player" class="music-player" hidden><div><strong class="music-title">أغنية رينا</strong><span id="music-status" class="music-status">جاهزة للتشغيل</span></div><button id="music-toggle" class="music-toggle" type="button" aria-pressed="false">تشغيل الأغنية</button><audio id="rena-audio" preload="metadata" src="A%20good%20song%20for%20the%20morning%E2%9C%A8%EF%B8%8F%20%23%D8%A7%D9%84%D8%B2%D9%8E%D9%85%D9%87%D9%8E%D8%B1%D9%8A%D8%B1%D9%8A%20%20%23%D8%A3%D8%BA%D8%A7%D9%86%D9%8A%20%23viral%20%23lyrics_songs%20%23explore.m4a"></audio></div>
+<button id="music-toggle" class="music-toggle" type="button" aria-pressed="false">تشغيل الأغنية</button><audio id="rena-audio" preload="metadata" src="A%20good%20song%20for%20the%20morning%E2%9C%A8%EF%B8%8F%20%23%D8%A7%D9%84%D8%B2%D9%8E%D9%85%D9%87%D9%8E%D8%B1%D9%8A%D8%B1%D9%8A%20%20%23%D8%A3%D8%BA%D8%A7%D9%86%D9%8A%20%23viral%20%23lyrics_songs%20%23explore.m4a"></audio></div>
         <div id="content" class="content-stage"></div>
         <div class="bottomline"><button id="restart-bottom" class="ghost-btn" type="button">رجوع للبداية</button></div>
       </div>
     </section>
   </main>
-  <div id="heart-layer" aria-hidden="true"></div>
 </body>
 </html>
