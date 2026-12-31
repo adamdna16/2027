@@ -5,14 +5,13 @@ const CONFIG = {
       names: ["رينا", "Rena", "Reina"],
       displayName: "رينا",
       message: "إزيك يا رينا، عاملة إيه؟ مبروك 2027، ويا رب نكملها سوا. ربنا يخليكي ليا ويخليني ليكي، ولو كنت زعلتك قبل كده غصب عني متزعليش مني. وربنا معاكي في مذاكرتك. يلا بايييييييييييييييييي",
-      
-      scenes: ["heart", "letter", "outro"]
+      scenes: ["heart", "rena-video", "letter", "outro"]
     },
     cross: {
       names: ["معاذ", "كروس", "Cross", "Kross"],
       displayName: "معاذ",
       message: "إزيك يا معاذ، عامل إيه؟ مبروك 2027. ولو كنت زعلتك قبل كده حقك عليا. وعاش عليك، دبلجتك أسطورية وصوتك جميل. وبلاش تفكر في الاعتزال تاني؛ إنت موهوب وعندك صوت مميز، وكمل في الدبلجة ومتسيبش الحاجة اللي بتحبها. إحنا مستمتعين بشغلك ومستنيين منك أحلى أدوار. يلا يا بطل",
-      scenes: ["heart", "message", "you", "outro"]
+      scenes: ["heart", "message", "cross-video", "you", "outro"]
     },
     mohamed: {
       names: ["محمد", "Mohamed", "Mohammed", "Muhammad"],
@@ -26,7 +25,7 @@ const CONFIG = {
 const $ = (selector) => document.querySelector(selector);
 const welcome = $("#welcome"), journey = $("#journey"), content = $("#content");
 let guest = null, step = 0;
-function normalizeName(value) { return value.trim().replace(/\s+/g, "").toLowerCase().replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه"); }
+function normalizeName(value) { return value.trim().replace(/\\s+/g, "").toLowerCase().replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه"); }
 function findGuest(value) { const normalized = normalizeName(value); for (const [key, data] of Object.entries(CONFIG.guests)) if (data.names.some(name => normalizeName(name) === normalized)) return { key, ...data }; return null; }
 $("#guest-form").addEventListener("submit", event => {
   event.preventDefault();
@@ -38,14 +37,24 @@ $("#guest-form").addEventListener("submit", event => {
   renderStep();
 });
 $("#restart-top").addEventListener("click", restart); $("#restart-bottom").addEventListener("click", restart);
-function restart() { journey.classList.remove("active"); welcome.classList.add("active"); $("#guest-name").value=""; $("#guest-error").textContent=""; $("#guest-name").focus(); }
-function next() { step++; renderStep(); }
+function stopCurrentMedia() {
+  const video = content.querySelector("video");
+  if (video) { video.pause(); video.removeAttribute("src"); video.load(); }
+}
+function restart() { stopCurrentMedia(); journey.classList.remove("active"); welcome.classList.add("active"); $("#guest-name").value=""; $("#guest-error").textContent=""; $("#guest-name").focus(); }
+function next() { stopCurrentMedia(); step++; renderStep(); }
 function button(label="التالي", extra="") { return `<button class="primary-btn ${extra}" type="button" id="next-step">${label}</button>`; }
 
 function renderStep() {
   const type = guest.scenes[step]; if (!type) { restart(); return; } content.innerHTML = "";
   if (type === "heart") content.innerHTML = `<section class="intro-panel"><span class="intro-kicker">A NEW CHAPTER · 2027</span><div class="year-display" aria-label="2027" dir="ltr">2027</div><h2 class="greeting">${guest.key === "cross" ? "إزيك يا أخويا" : `إزيك يا ${guest.displayName}`}</h2><p>في ناس وجودها بيخلّي السنة أحلى.</p></section>${button()}`;
 
+  else if (type === "rena-video" || type === "cross-video") {
+    const isRena = type === "rena-video";
+    const videoPath = isRena ? "assets/rena.mp4" : "assets/kros.mp4";
+    const label = isRena ? "فيديو رينا" : "فيديو معاذ";
+    content.innerHTML = `<section class="video-panel"><h2>${label} 🎬</h2><video class="guest-video" controls playsinline preload="metadata"><source src="${videoPath}" type="video/mp4">المتصفح لا يدعم تشغيل الفيديو.</video></section>${button()}`;
+  }
   else if (type === "letter") { content.innerHTML = `<section class="letter-sheet"><span class="letter-label">A NOTE FOR YOU</span><p class="letter" id="typed-letter"></p></section>${button()}`; typeText($("#typed-letter"), guest.message); }
   else if (type === "outro") content.innerHTML = `<section class="outro-panel"><span>THAT'S A WRAP</span><div class="outro-year" dir="ltr">2027</div><h2>سنة سعيدة ✨</h2><p>نشوفك على خير..</p></section>${button("خلصنا 🎉")}`;
 
@@ -56,4 +65,3 @@ function renderStep() {
   const nextButton = $("#next-step"); if (nextButton) nextButton.addEventListener("click", next);
 }
 function typeText(element, text) { const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; let index = 0; if (reduce) { element.textContent = text; return; } const timer = setInterval(() => { element.textContent += text[index++] || ""; if (index >= text.length) clearInterval(timer); }, 48); }
-
