@@ -4,9 +4,6 @@ const CONFIG = {
     rena: {
       names: ["رينا", "Rena", "Reina"],
       displayName: "رينا",
-      video: "assets/rena.mp4",
-      cardImage: "assets/card-back.jpg",
-      music: "assets/rena-song.m4a",
       message: "إزيك يا رينا، عاملة إيه؟ مبروك 2027، ويا رب نكملها سوا. ربنا يخليكي ليا ويخليني ليكي، ولو كنت زعلتك قبل كده غصب عني متزعليش مني. وربنا معاكي في مذاكرتك. يلا باي",
       heartWords: "أحلى صاحبة",
       scenes: ["heart", "video", "flip", "letter", "wordheart"]
@@ -14,14 +11,12 @@ const CONFIG = {
     cross: {
       names: ["كروس", "Cross", "Kross"],
       displayName: "كروس",
-      video: "assets/cross.mp4",
       message: "إزيك يا كروس، عامل إيه؟ مبروك 2027. لو كنت زعلتك قبل كده حقك عليا. وعاش عليك، دبلجتك أسطورية وصوتك جميل. ذاكر وركز في مذاكرتك، وهتنجح وتفلح إن شاء الله. يلا يا بطل",
       scenes: ["heart", "video", "studio", "message", "you", "wordheart"]
     },
     mohamed: {
       names: ["محمد", "Mohamed", "Mohammed", "Muhammad"],
       displayName: "محمد",
-      video: "assets/mohamed.mp4",
       message: "كانت سنة جميلة، واتعلمت فيها الشطرنج وبقيت أسطورة وبتكسبني يا لعيب. ربنا يخلينا لبعض في السنة الجديدة وما نبعدش عن بعض يا حبيبي",
       whatsapp: "https://wa.me/201080627690?text=%D9%8A%D9%84%D8%A7",
       scenes: ["heart", "video", "chess", "message", "whatsapp"]
@@ -30,7 +25,7 @@ const CONFIG = {
 };
 const $ = (selector) => document.querySelector(selector);
 const welcome = $("#welcome"), journey = $("#journey"), content = $("#content"), heartLayer = $("#heart-layer");
-let guest = null, step = 0, videoCleanup = null;
+let guest = null, step = 0, audioContext = null, melodyTimer = null, melodyNodes = [];
 function normalizeName(value) { return value.trim().replace(/\s+/g, "").toLowerCase().replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه"); }
 function findGuest(value) { const normalized = normalizeName(value); for (const [key, data] of Object.entries(CONFIG.guests)) if (data.names.some(name => normalizeName(name) === normalized)) return { key, ...data }; return null; }
 $("#guest-form").addEventListener("submit", event => {
@@ -43,30 +38,20 @@ $("#guest-form").addEventListener("submit", event => {
   renderStep(); launchFireworkBurst();
 });
 $("#restart-top").addEventListener("click", restart); $("#restart-bottom").addEventListener("click", restart);
-const renaMusic = $("#rena-music"), musicPlayer = $("#music-player"), musicToggle = $("#music-toggle"), musicStatus = $("#music-status");
-function configureGuestMusic() {
-  if (guest.key !== "rena") { renaMusic.pause(); musicPlayer.hidden = true; return; }
-  musicPlayer.hidden = false;
-  if (renaMusic.src !== new URL(guest.music, document.baseURI).href) { renaMusic.src = guest.music; renaMusic.load(); }
-  musicStatus.textContent = "جاري محاولة التشغيل..."; musicToggle.textContent = "إيقاف الأغنية ⏸"; musicToggle.setAttribute("aria-pressed", "true");
-  const attempt = renaMusic.play();
-  if (attempt && typeof attempt.then === "function") attempt.then(() => { musicStatus.textContent = "الأغنية شغالة 🎶"; }).catch(() => { musicStatus.textContent = "اضغطي تشغيل لو المتصفح منع التشغيل التلقائي"; musicToggle.textContent = "تشغيل الأغنية ▶"; musicToggle.setAttribute("aria-pressed", "false"); });
-}
-musicToggle.addEventListener("click", () => {
-  if (renaMusic.paused) renaMusic.play().then(() => { musicStatus.textContent = "الأغنية شغالة 🎶"; musicToggle.textContent = "إيقاف الأغنية ⏸"; musicToggle.setAttribute("aria-pressed", "true"); }).catch(() => { musicStatus.textContent = "مش قادر أشغّل الملف؛ اتأكد إنه موجود داخل assets"; });
-  else { renaMusic.pause(); musicStatus.textContent = "الأغنية متوقفة"; musicToggle.textContent = "تشغيل الأغنية ▶"; musicToggle.setAttribute("aria-pressed", "false"); }
-});
-renaMusic.addEventListener("error", () => { musicStatus.textContent = "ملف الأغنية مش موجود أو مش مدعوم"; musicToggle.textContent = "تعذّر التشغيل"; });
-function restart() { stopVideo(); renaMusic.pause(); musicPlayer.hidden = true; journey.classList.remove("active"); welcome.classList.add("active"); $("#guest-name").value = ""; $("#guest-error").textContent = ""; $("#guest-name").focus(); }
-function stopVideo() { if (videoCleanup) { videoCleanup(); videoCleanup = null; } }
-function next() { stopVideo(); step++; renderStep(); }
+const musicPlayer = $("#music-player"), musicToggle = $("#music-toggle"), musicStatus = $("#music-status");
+function stopMelody(){if(melodyTimer){clearInterval(melodyTimer);melodyTimer=null;}melodyNodes.forEach(n=>{try{n.stop()}catch(_){}});melodyNodes=[];if(audioContext&&audioContext.state==="running")audioContext.suspend().catch(()=>{});}
+function playMelody(){const notes=[523.25,659.25,783.99,659.25,587.33,698.46,880,698.46,523.25,659.25,783.99,1046.5,880,783.99,659.25,587.33];let index=0;const tick=()=>{if(!audioContext||audioContext.state!=="running")return;const now=audioContext.currentTime;for(let i=0;i<4;i++){const o=audioContext.createOscillator(),g=audioContext.createGain();o.type="sine";o.frequency.value=notes[(index+i)%notes.length];g.gain.setValueAtTime(.0001,now+i*.42);g.gain.exponentialRampToValueAtTime(.035,now+i*.42+.08);g.gain.exponentialRampToValueAtTime(.0001,now+i*.42+.62);o.connect(g);g.connect(audioContext.destination);o.start(now+i*.42);o.stop(now+i*.42+.68);melodyNodes.push(o);}index=(index+4)%notes.length;};tick();melodyTimer=setInterval(tick,1680);}
+async function configureGuestMusic(){stopMelody();if(guest.key!=="rena"){musicPlayer.hidden=true;return;}musicPlayer.hidden=false;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error();if(!audioContext)audioContext=new C();await audioContext.resume();playMelody();musicStatus.textContent="اللحن شغال 🎶";musicToggle.textContent="إيقاف اللحن ⏸";musicToggle.setAttribute("aria-pressed","true");}catch(_){musicStatus.textContent="اضغطي تشغيل عشان يبدأ اللحن";musicToggle.textContent="تشغيل اللحن ▶";musicToggle.setAttribute("aria-pressed","false");}}
+musicToggle.addEventListener("click",async()=>{if(melodyTimer){stopMelody();musicStatus.textContent="اللحن متوقف";musicToggle.textContent="تشغيل اللحن ▶";musicToggle.setAttribute("aria-pressed","false");}else{try{const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error();if(!audioContext)audioContext=new C();await audioContext.resume();playMelody();musicStatus.textContent="اللحن شغال 🎶";musicToggle.textContent="إيقاف اللحن ⏸";musicToggle.setAttribute("aria-pressed","true");}catch(_){musicStatus.textContent="المتصفح لا يدعم تشغيل اللحن";}}});
+function restart() { stopMelody(); musicPlayer.hidden=true; journey.classList.remove("active"); welcome.classList.add("active"); $("#guest-name").value=""; $("#guest-error").textContent=""; $("#guest-name").focus(); }
+function next() { step++; renderStep(); }
 function button(label="التالي", extra="") { return `<button class="primary-btn ${extra}" type="button" id="next-step">${label}</button>`; }
 function heartSvg() { return `<svg class="drawn-heart" viewBox="0 0 220 200" role="img" aria-label="قلب مرسوم"><path d="M110 180 C90 160 18 112 18 62 C18 20 72 5 110 48 C148 5 202 20 202 62 C202 112 130 160 110 180Z"/></svg>`; }
 function renderStep() {
-  stopVideo(); const type = guest.scenes[step]; if (!type) { restart(); return; } content.innerHTML = "";
+  const type = guest.scenes[step]; if (!type) { restart(); return; } content.innerHTML = "";
   if (type === "heart") content.innerHTML = `${heartSvg()}<h2 class="greeting">${guest.key === "cross" ? "إزيك يا أخويا" : `إزيك يا ${guest.displayName}`}</h2>${button()}`;
-  else if (type === "video") { content.innerHTML = `<div class="video-wrap" id="video-wrap"><div class="video-fallback"><strong>🎬 لحظة من الذكريات</strong>لو ملف الفيديو مش موجود، ضيفه داخل مجلد assets بالاسم المحدد.</div></div><div class="action-row"><button class="primary-btn" id="play-video" type="button">شغّل الفيديو ▶</button>${button()}</div>`; $("#play-video").addEventListener("click", startChromaVideo); }
-  else if (type === "flip") { content.innerHTML = `<div class="flip-card" id="flip-card" role="button" tabindex="0" aria-label="اقلب البطاقة"><div class="flip-inner"><div class="flip-face flip-front"><div class="balloon-year"><span>2</span><span>0</span><span>2</span><span>7</span></div></div><div class="flip-face flip-back"><img src="${guest.cardImage}" alt="ظهر البطاقة" onerror="this.remove();this.parentElement.insertAdjacentHTML('beforeend','<p>ضيف الصورة: assets/card-back.jpg</p>')"></div></div></div><p class="flip-hint">اضغط على البطاقة عشان تقلبها ✨</p>${button()}`; const card = $("#flip-card"); card.addEventListener("click", () => card.classList.toggle("flipped")); card.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); card.classList.toggle("flipped"); } }); }
+  else if (type === "video") { const art = guest.key==="rena" ? renaArt() : guest.key==="cross" ? crossArt() : mohamedArt(); content.innerHTML = art + `<p class="scene-caption">${guest.key==="rena"?"وردة وابتسامة مخصوص ليكي 🌷":guest.key==="cross"?"المايك جاهز.. يلا يا نجم 🎙️":"نقلة جديدة في سنة جديدة ♟️"}</p>` + button(); }
+  else if (type === "flip") { content.innerHTML = `<div class="flip-card" id="flip-card" role="button" tabindex="0" aria-label="اقلب البطاقة"><div class="flip-inner"><div class="flip-face flip-front"><div class="balloon-year"><span>2</span><span>0</span><span>2</span><span>7</span></div></div><div class="flip-face flip-back">${cardArt()}</div></div></div><p class="flip-hint">اضغط على البطاقة عشان تقلبها ✨</p>${button()}`; const card=$("#flip-card"); card.addEventListener("click",()=>card.classList.toggle("flipped")); card.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();card.classList.toggle("flipped");}}); }
   else if (type === "letter") { content.innerHTML = `<div class="floating-hearts"></div><p class="letter" id="typed-letter"></p>${button()}`; addFloatingHearts(); typeText($("#typed-letter"), guest.message); }
   else if (type === "wordheart") { const phrase = guest.heartWords || "أخويا حبيبي"; content.innerHTML = `<div class="word-heart">${makeHeartText(phrase)}</div>${button("خلصنا.. سنة سعيدة 🎉")}`; }
   else if (type === "studio") content.innerHTML = `<div class="studio"><div class="onair">● ON AIR</div><div class="mic"><div class="mic-head"></div><div class="mic-stand"></div><div class="mic-base"></div></div><div class="waves">${"<i></i>".repeat(15)}</div><h2>استوديو الدبلجة 🎙️</h2><p>الصوت اللي ورا الشخصية.. هو البطل الحقيقي!</p></div>${button()}`;
@@ -79,23 +64,10 @@ function renderStep() {
 function typeText(element, text) { const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; let index = 0; if (reduce) { element.textContent = text; return; } const timer = setInterval(() => { element.textContent += text[index++] || ""; if (index >= text.length) clearInterval(timer); }, 48); }
 function makeHeartText(phrase) { const rows = ["          ♥♥♥♥♥♥       ♥♥♥♥♥♥", "       ♥♥♥♥♥♥♥♥♥   ♥♥♥♥♥♥♥♥♥", "     ♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥", "     ♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥", "       ♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥", "         ♥♥♥♥♥♥♥♥♥♥♥♥♥", "            ♥♥♥♥♥♥♥♥♥", "               ♥♥♥♥♥", "                  ♥"]; return rows.map(row => row.replace(/♥/g, phrase + " ")).join("\n"); }
 function addFloatingHearts() { const box = $(".floating-hearts"); for (let i=0;i<18;i++) { const span = document.createElement("span"); span.textContent = ["♥","♡","💗"][i%3]; span.style.left = `${Math.random()*95}%`; span.style.animationDelay = `${Math.random()*4}s`; span.style.animationDuration = `${4+Math.random()*3}s`; box.appendChild(span); } }
-/* إزالة اللون الأخضر على Canvas: شغّل الفيديو بعد ضغطة صريحة من المستخدم */
-function startChromaVideo() {
-  const wrap = $("#video-wrap"), video = document.createElement("video"); video.src = guest.video; video.muted = false; video.playsInline = true; video.setAttribute("playsinline", ""); video.preload = "auto";
-  const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d", { willReadFrequently: true }); wrap.innerHTML = ""; wrap.appendChild(canvas); let raf = 0, failed = false;
-  video.addEventListener("loadedmetadata", () => { const scale = Math.min(1, 720 / video.videoWidth); canvas.width = Math.max(1, Math.round(video.videoWidth * scale)); canvas.height = Math.max(1, Math.round(video.videoHeight * scale)); });
-  video.addEventListener("error", () => { failed = true; wrap.innerHTML = `<div class="video-fallback"><strong>الفيديو مش موجود أو مش قادر يشتغل</strong>تأكد إن الملف موجود في ${guest.video}</div>`; });
-  function draw() {
-    if (failed || video.paused || video.ended) return;
-    try { ctx.drawImage(video, 0, 0, canvas.width, canvas.height); const frame = ctx.getImageData(0, 0, canvas.width, canvas.height), d = frame.data;
-      for (let i=0;i<d.length;i+=4) { const r=d[i], g=d[i+1], b=d[i+2], green = g - Math.max(r,b); if (g > 65 && green > 18) { const amount = Math.min(1, Math.max(0, (green-12)/75)), edge = Math.min(1, Math.max(0, (green-8)/38)); d[i+3] = Math.round(d[i+3] * (1-edge)); d[i+1] = Math.round(g * (1-amount*.45)); } }
-      ctx.putImageData(frame,0,0);
-    } catch(e) { wrap.innerHTML = `<div class="video-fallback"><strong>تعذّر معالجة الفيديو</strong>جرّب فيديو MP4 بترميز H.264.</div>`; failed = true; return; }
-    raf = requestAnimationFrame(draw);
-  }
-  video.addEventListener("play", () => { cancelAnimationFrame(raf); draw(); }); video.addEventListener("pause", () => cancelAnimationFrame(raf)); video.addEventListener("ended", () => cancelAnimationFrame(raf));
-  video.play().then(() => { const controls = document.createElement("button"); controls.className = "ghost-btn"; controls.textContent = "إيقاف / تشغيل الفيديو"; controls.type = "button"; controls.addEventListener("click", () => video.paused ? video.play() : video.pause()); wrap.after(controls); videoCleanup = () => { cancelAnimationFrame(raf); video.pause(); video.removeAttribute("src"); video.load(); controls.remove(); }; }).catch(() => { wrap.innerHTML = `<div class="video-fallback"><strong>المتصفح منع تشغيل الفيديو</strong>اضغط تشغيل مرة تانية وتأكد من وجود الملف.</div>`; });
-}
+function renaArt(){return `<div class="anime-stage rena-stage"><svg viewBox="0 0 420 330" role="img" aria-label="فتاة كرتونية تلوّح وسط القلوب والورد"><ellipse cx="210" cy="302" rx="112" ry="14" fill="#080d25" opacity=".5"/><path d="M210 110q-75-18-83 70l10 112h146l10-112q-8-88-83-70" fill="#30234e"/><path d="M135 230q75-48 150 0l20 65H115z" fill="#ed78ad"/><path d="M166 110q0-55 44-55t44 55v69q-5 53-44 53t-44-53z" fill="#ffd7c6" stroke="#e9a4a0" stroke-width="3"/><path d="M157 140q-28-92 54-92 80 0 53 96l-17-44-13-30q-42 31-78 17z" fill="#34204e"/><path d="M169 169q12-10 24 0m34 0q12-10 24 0" stroke="#50335e" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="181" cy="181" rx="6" ry="10" fill="#68528c"/><ellipse cx="239" cy="181" rx="6" ry="10" fill="#68528c"/><path d="M196 205q14 12 28 0" stroke="#d36c83" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M150 245l-38 26-23-32m161 7 50-42 2-48" fill="none" stroke="#ffd7c6" stroke-width="16" stroke-linecap="round"/><g class="rena-wave" stroke="#ffd7c6" stroke-width="9" stroke-linecap="round"><path d="M302 151l-8-20m8 20 15-17m-15 17 23-4"/></g><g fill="#ff7eae"><path d="M75 157c-23-17-5-40 11-21 17-19 34 4 11 21l-11 11z"/><path d="M331 65c-18-13-4-30 9-16 13-14 26 3 9 16l-9 8z"/></g><g class="rena-flower" fill="#ff9cc4"><circle cx="54" cy="80" r="12"/><circle cx="40" cy="91" r="12"/><circle cx="68" cy="91" r="12"/><circle cx="54" cy="103" r="12"/><circle cx="54" cy="91" r="6" fill="#ffd66b"/></g><g class="rena-flower flower-b" fill="#ffe1ee"><circle cx="366" cy="125" r="10"/><circle cx="354" cy="136" r="10"/><circle cx="378" cy="136" r="10"/><circle cx="366" cy="147" r="10"/></g><path d="M182 280l-8 20m64-20 8 20" stroke="#ffd7c6" stroke-width="13" stroke-linecap="round"/></svg></div>`;}
+function crossArt(){return `<div class="anime-stage cross-stage"><svg viewBox="0 0 420 330" role="img" aria-label="شاب كرتوني بسماعات أمام مايك استوديو وموجات صوت"><ellipse cx="205" cy="300" rx="125" ry="14" fill="#080d25" opacity=".5"/><path d="M95 290q12-100 110-100t110 100z" fill="#4e65a4"/><path d="M158 105q0-54 52-54t52 54v70q-8 51-52 51t-52-51z" fill="#efc7aa"/><path d="M148 135q-25-105 62-105 84 0 61 105l-17-48-14-28q-42 28-81 12z" fill="#49304b"/><path d="M144 120q-18 0-18 28t19 28m127-56q18 0 18 28t-19 28" fill="none" stroke="#6deaff" stroke-width="12"/><path d="M169 160q11-8 22 0m34 0q11-8 22 0" stroke="#513d52" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="181" cy="173" rx="6" ry="9" fill="#3f557f"/><ellipse cx="239" cy="173" rx="6" ry="9" fill="#3f557f"/><path d="M192 194q15 12 30 0" stroke="#bd7180" stroke-width="4" fill="none"/><path d="M145 225l-38 42m169-42 34 38" stroke="#efc7aa" stroke-width="15" stroke-linecap="round"/><g class="studio-mic"><rect x="315" y="100" width="42" height="65" rx="20" fill="#a9c5e9" stroke="#263b67" stroke-width="4"/><path d="M316 120h40m-40 12h40m-40 12h40M336 166v80m-28 0h56" stroke="#526f9d" stroke-width="5" fill="none" stroke-linecap="round"/></g><g class="sound-bars" fill="#6deaff"><rect x="56" y="110" width="9" height="45" rx="4"/><rect x="74" y="92" width="9" height="82" rx="4"/><rect x="92" y="122" width="9" height="40" rx="4"/><rect x="370" y="65" width="9" height="42" rx="4"/><rect x="388" y="48" width="9" height="76" rx="4"/></g></svg></div>`;}
+function mohamedArt(){return `<div class="anime-stage mohamed-stage"><svg viewBox="0 0 420 330" role="img" aria-label="شاب كرتوني جالس أمام رقعة شطرنج ويحرك قطعة"><ellipse cx="210" cy="300" rx="145" ry="15" fill="#080d25" opacity=".5"/><path d="M90 280q15-90 115-90t115 90z" fill="#6678b6"/><path d="M160 110q0-55 50-55t50 55v65q-6 50-50 50t-50-50z" fill="#f0c9b1"/><path d="M150 142q-16-95 60-95 79 0 60 95l-17-46-13-24q-40 27-77 12z" fill="#3b2b54"/><path d="M169 168q11-9 22 0m28 0q11-9 22 0" stroke="#49344a" stroke-width="5" fill="none"/><ellipse cx="181" cy="180" rx="6" ry="8" fill="#4e6693"/><ellipse cx="239" cy="180" rx="6" ry="8" fill="#4e6693"/><path d="M193 200q17 11 34 0" stroke="#b76c76" stroke-width="4" fill="none"/><path d="M140 226l-37 35m156-35 45 23" stroke="#f0c9b1" stroke-width="16" stroke-linecap="round"/><path d="M35 260h350l-24 42H59z" fill="#a47a55"/><g transform="translate(80 204)"><rect width="144" height="72" fill="#ead8b6"/><path d="M0 0h36v36H0zm72 0h36v36H72zm36 36h36v36h-36zM36 36h36v36H36z" fill="#57446d"/></g><g class="moving-piece"><path d="M240 220h29l-5 9h-19z" fill="#fff0d4"/><path d="M246 220q-9-18 0-28l9-8 9 8q9 10 0 28z" fill="#fff0d4" stroke="#68527d" stroke-width="3"/><circle cx="255" cy="182" r="7" fill="#fff0d4"/></g><path d="M274 245l20-31" stroke="#f0c9b1" stroke-width="12" stroke-linecap="round"/></svg></div>`;}
+function cardArt(){return `<svg viewBox="0 0 330 430" role="img" aria-label="ظهر بطاقة أنمي أصلي"><defs><linearGradient id="cardSky" x2="0" y2="1"><stop stop-color="#1b2e68"/><stop offset="1" stop-color="#a34b91"/></linearGradient></defs><rect width="330" height="430" fill="url(#cardSky)"/><circle cx="165" cy="120" r="60" fill="#fff0c8"/><path d="M0 285q80-110 145-15 70-100 185 8v152H0z" fill="#28345e"/><path d="M0 350q100-90 175-12 70-70 155-2v94H0z" fill="#171d43"/><g fill="#ffb5d2"><path d="M52 100c-23-17-5-40 11-21 17-19 34 4 11 21l-11 11z"/><path d="M266 70c-18-13-4-30 9-16 13-14 26 3 9 16l-9 8z"/></g><g fill="#fff"><circle cx="54" cy="44" r="3"/><circle cx="275" cy="146" r="3"/><circle cx="95" cy="174" r="2"/></g><text x="165" y="235" text-anchor="middle" fill="#fff2df" font-size="27" font-family="serif">For Rena</text><text x="165" y="265" text-anchor="middle" fill="#ffd0e4" font-size="14">A little wish, a lot of love</text><rect x="13" y="13" width="304" height="404" rx="18" fill="none" stroke="#ffe0b2" stroke-width="3"/></svg>`;}
 /* ألعاب نارية Canvas */
 const fireCanvas = $("#fireworks"), fireCtx = fireCanvas.getContext("2d"); let particles = [], rockets = [], lastLaunch = 0;
 function resizeFireworks() { const dpr = Math.min(window.devicePixelRatio || 1, 2); fireCanvas.width = Math.floor(innerWidth*dpr); fireCanvas.height = Math.floor(innerHeight*dpr); fireCanvas.style.width = `${innerWidth}px`; fireCanvas.style.height = `${innerHeight}px`; fireCtx.setTransform(dpr,0,0,dpr,0,0); }
