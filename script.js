@@ -154,6 +154,7 @@ function renderStep() {
   const type = guest.scenes[step];
   if (!type) { restart(); return; }
   content.innerHTML = "";
+  journey.classList.toggle("video-active", type === "rena-video" || type === "cross-video");
   if (type === "heart") {
     content.innerHTML = `<section class="intro-panel"><span class="intro-kicker">A NEW CHAPTER · 2027</span><div class="year-display" aria-label="2027" dir="ltr">2027</div><h2 class="greeting">${guest.key === "cross" ? "إزيك يا أخويا" : `إزيك يا ${guest.displayName}`}</h2><p>في ناس وجودها بيخلّي السنة أحلى.</p></section>${button()}`;
   }
